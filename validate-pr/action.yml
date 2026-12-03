@@ -557,15 +557,25 @@ runs:
         fi
 
     # ─── Helm / K8s ───────────────────────────────────
+    # find com poda: hashFiles('**/Chart.yaml') varria node_modules/.git/target inteiros (issue #36).
+    - name: Detect Helm charts
+      id: helm-detect
+      shell: bash
+      run: |
+        found=$(find . \( -name node_modules -o -name .git -o -name .venv -o -name target -o -name dist -o -name build \) -prune -o \
+          -name Chart.yaml -not -path "*/charts/*" -print -quit)
+        [ -z "$found" ] || echo "has-chart=true" >> "$GITHUB_OUTPUT"
+
     - name: Install Helm
-      if: hashFiles('**/Chart.yaml') != ''
+      if: steps.helm-detect.outputs.has-chart == 'true'
       uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
 
     - name: Lint Helm Charts
-      if: hashFiles('**/Chart.yaml') != ''
+      if: steps.helm-detect.outputs.has-chart == 'true'
       shell: bash
       run: |
-        find . -name "Chart.yaml" -not -path "*/charts/*" -exec dirname {} \; | while read -r chart; do
+        find . \( -name node_modules -o -name .git -o -name .venv -o -name target -o -name dist -o -name build \) -prune -o \
+          -name Chart.yaml -not -path "*/charts/*" -exec dirname {} \; | while read -r chart; do
           echo "Linting chart: $chart"
           helm lint "$chart"
           helm template "$chart" > /dev/null
