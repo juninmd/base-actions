@@ -44,6 +44,11 @@ on:
         required: false
         default: false
         description: 'true = vulnerabilidade reprova o gate (padrao: false, apenas warning).'
+      install-ffmpeg:
+        type: boolean
+        required: false
+        default: false
+        description: 'true = instala ffmpeg antes da validacao (testes que renderizam midia).'
       persist-credentials:
         type: boolean
         required: false
@@ -81,6 +86,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: ${{ inputs.persist-credentials }}
+      # Testes de render chamam ffmpeg de verdade; o runner ubuntu-latest nao o traz.
+      - name: Install ffmpeg
+        if: ${{ inputs.install-ffmpeg }}
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
       # O `with:` foi removido em 0ad778c como tentativa as cegas durante a cacada
       # ao startup_failure; a causa real era a permissao `pull-requests` (d3adc12).
       # Sem ele os tres inputs acima eram aceitos e silenciosamente ignorados --
