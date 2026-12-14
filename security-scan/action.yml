@@ -133,7 +133,7 @@ runs:
         if [ "$(git rev-parse --is-shallow-repository 2>/dev/null || echo false)" = "true" ]; then
           echo "::warning::Clone raso: a varredura de segredos so enxerga os commits baixados. Use fetch-depth: 0 no actions/checkout."
         fi
-        if printf '%s' "$range" | grep -Eq '^[0-9a-f]{7,40}\.\.[0-9a-f]{7,40}$'; then
+        if printf '%s' "$range" | grep -Eq '^[0-9a-f]{7,64}\.\.[0-9a-f]{7,64}$'; then
           for sha in "${range%%..*}" "${range##*..}"; do
             if ! git rev-parse --verify --quiet "${sha}^{commit}" > /dev/null; then
               echo "::warning::Commit $sha do intervalo nao existe neste clone (clone raso ou force-push). Varrendo todo o historico disponivel no lugar."
@@ -241,36 +241,73 @@ runs:
         trufflehog --version
         report="$RUNNER_TEMP/trufflehog-report.jsonl"
 
-        args=(git "file://$PWD" --json --no-update)
+        verify_args=()
         if [ "$VERIFY" = "true" ]; then
-          args+=("--results=verified,unknown")
+          verify_args+=("--results=verified,unknown")
         else
-          args+=(--no-verification)
+          verify_args+=(--no-verification)
         fi
 
         # Mesmo intervalo do Gitleaks. O TruffleHog anda de --branch para tras
         # ate --since-commit, entao a base precisa ser ancestral da head: usa o
         # merge-base (a base do PR pode ter andado depois do fork da branch).
-        if printf '%s' "${LOG_OPTS:-}" | grep -Eq '^[0-9a-f]{7,40}\.\.[0-9a-f]{7,40}$'; then
-          base="${LOG_OPTS%%..*}"
-          head="${LOG_OPTS##*..}"
-          if since=$(git merge-base "$base" "$head" 2>/dev/null); then
-            echo "::notice::TruffleHog incremental: $since..$head"
-            args+=("--since-commit=$since" "--branch=$head")
+        since="" head=""
+        if printf '%s' "${LOG_OPTS:-}" | grep -Eq '^[0-9a-f]{7,64}\.\.[0-9a-f]{7,64}$'; then
+          if since=$(git merge-base "${LOG_OPTS%%..*}" "${LOG_OPTS##*..}" 2>/dev/null); then
+            head="${LOG_OPTS##*..}"
           else
+            since=""
             echo "::notice::TruffleHog: sem merge-base para $LOG_OPTS — varrendo o historico completo"
           fi
         elif [ -n "${LOG_OPTS:-}" ]; then
           echo "::notice::TruffleHog: log-opts fora do formato base..head — varrendo o historico completo"
         fi
 
+        # O leitor de git do TruffleHog (go-git) nao abre repositorio SHA-256
+        # ("unknown extension: objectformat"). Nesse caso ele varre os arquivos
+        # no estado atual -- os tocados pelo intervalo, ou a arvore inteira --
+        # e o historico fica so com o Gitleaks, que usa o git do sistema.
+        object_format=$(git rev-parse --show-object-format 2>/dev/null || echo sha1)
+        if [ "$object_format" = "sha256" ]; then
+          echo "::notice::Repositorio SHA-256: TruffleHog varre os arquivos atuais (o historico fica com o Gitleaks)"
+          if [ -n "$head" ]; then
+            mapfile -d '' paths < <(git diff -z --name-only --diff-filter=d "$since" "$head")
+          else
+            mapfile -d '' paths < <(git ls-files -z)
+          fi
+          # Gitleaks e TruffleHog nao seguem symlink; arquivo removido do disco nao entra.
+          files=()
+          for f in "${paths[@]}"; do [ -f "$f" ] && [ ! -L "$f" ] && files+=("$f"); done
+          echo "::notice::TruffleHog: ${#files[@]} arquivo(s)"
+          args=(filesystem --json --no-update)
+        else
+          files=()
+          args=(git "file://$PWD" --json --no-update)
+          if [ -n "$head" ]; then
+            echo "::notice::TruffleHog incremental: $since..$head"
+            args+=("--since-commit=$since" "--branch=$head")
+          fi
+        fi
+
         extra_args=()
         if [ -n "$EXTRA_ARGS" ]; then read -ra extra_args <<< "$EXTRA_ARGS"; fi
 
         # stdout e JSONL de achados (contem o valor: fica so no RUNNER_TEMP e e
-        # apagado no fim); os logs do scanner vao para stderr.
-        trufflehog "${args[@]}" "${extra_args[@]}" > "$report" 2> "$RUNNER_TEMP/trufflehog.log"
-        status=$?
+        # apagado no fim); os logs do scanner vao para stderr. `|| status=$?`:
+        # o shell do composite roda com -e, e sem isso uma falha do scanner
+        # encerrava o passo antes de mostrar o log dele.
+        status=0
+        : > "$report"
+        if [ "$object_format" != "sha256" ] || [ "${#files[@]}" -gt 0 ]; then
+          # `--` antes dos caminhos: nome de arquivo do repo nunca vira flag.
+          if [ "$object_format" = "sha256" ]; then
+            trufflehog "${args[@]}" "${verify_args[@]}" "${extra_args[@]}" -- "${files[@]}" \
+              > "$report" 2> "$RUNNER_TEMP/trufflehog.log" || status=$?
+          else
+            trufflehog "${args[@]}" "${verify_args[@]}" "${extra_args[@]}" \
+              > "$report" 2> "$RUNNER_TEMP/trufflehog.log" || status=$?
+          fi
+        fi
         if [ $status -ne 0 ]; then
           tail -n 20 "$RUNNER_TEMP/trufflehog.log"
           rm -f "$report"
@@ -301,7 +338,7 @@ runs:
             echo ""
             echo "| Detector | Status | Arquivo | Linha | Commit |"
             echo "| --- | --- | --- | --- | --- |"
-            jq -r '"| \(.DetectorName // "?") | \(if .Verified == true then "ATIVO" elif (.VerificationError // "") != "" then "inconclusivo" else "nao verificado" end) | \(.SourceMetadata.Data.Git.file // "-") | \(.SourceMetadata.Data.Git.line // 0) | \((.SourceMetadata.Data.Git.commit // "")[0:8]) |"' "$report"
+            jq -r '"| \(.DetectorName // "?") | \(if .Verified == true then "ATIVO" elif (.VerificationError // "") != "" then "inconclusivo" else "nao verificado" end) | \(.SourceMetadata.Data.Git.file // .SourceMetadata.Data.Filesystem.file // "-") | \(.SourceMetadata.Data.Git.line // .SourceMetadata.Data.Filesystem.line // 0) | \((.SourceMetadata.Data.Git.commit // "")[0:8]) |"' "$report"
           } >> "$GITHUB_STEP_SUMMARY"
         fi
         rm -f "$report"

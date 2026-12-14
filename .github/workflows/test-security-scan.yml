@@ -160,3 +160,68 @@ jobs:
             exit 1
           fi
           echo "TruffleHog e validacao de intervalo corretos."
+
+  sha256-repo:
+    name: Repositorio SHA-256 (git init --object-format=sha256)
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # A action vem do branch, em ./ba; a raiz do workspace vira um repositorio
+      # SHA-256 novo, que e o que a action varre. Antes deste teste o intervalo
+      # de 64 hex caia no "fora do formato" e o TruffleHog (go-git) morria com
+      # "unknown extension: objectformat", derrubando todo consumidor SHA-256.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: ba
+          persist-credentials: false
+
+      - name: Criar repositorio SHA-256 com token fake
+        id: plant
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256 .
+          git -c user.email=ci@example.com -c user.name=ci commit -q --allow-empty -m base
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          mkdir -p .security-scan-probe
+          printf 'github_token = "ghp_%s"\n' "$(openssl rand -hex 18)" > .security-scan-probe/token.txt
+          git add -f .security-scan-probe/token.txt
+          git -c user.email=ci@example.com -c user.name=ci commit -q -m 'test: token fake para o teste sha256'
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - id: range
+        uses: ./ba/security-scan
+        continue-on-error: true
+        with:
+          log-opts: ${{ steps.plant.outputs.base }}..${{ steps.plant.outputs.head }}
+          trufflehog-verify: 'false'
+
+      - id: full
+        uses: ./ba/security-scan
+        continue-on-error: true
+        with:
+          trufflehog-verify: 'false'
+
+      - name: Assercoes
+        env:
+          RANGE_OUTCOME: ${{ steps.range.outcome }}
+          RANGE_GL: ${{ steps.range.outputs.findings }}
+          RANGE_TH: ${{ steps.range.outputs.trufflehog-findings }}
+          FULL_OUTCOME: ${{ steps.full.outcome }}
+          FULL_GL: ${{ steps.full.outputs.findings }}
+          FULL_TH: ${{ steps.full.outputs.trufflehog-findings }}
+        run: |
+          set -euo pipefail
+          echo "intervalo: $RANGE_OUTCOME gitleaks=$RANGE_GL trufflehog=$RANGE_TH | completo: $FULL_OUTCOME gitleaks=$FULL_GL trufflehog=$FULL_TH"
+          for v in "$RANGE_GL" "$RANGE_TH" "$FULL_GL" "$FULL_TH"; do
+            if [ -z "$v" ] || [ "$v" -lt 1 ]; then
+              echo "::error::um scanner nao achou o token no repositorio SHA-256 (veja os valores acima)"
+              exit 1
+            fi
+          done
+          if [ "$RANGE_OUTCOME" != "failure" ] || [ "$FULL_OUTCOME" != "failure" ]; then
+            echo "::error::gate nao reprovou o token plantado no repositorio SHA-256"
+            exit 1
+          fi
+          echo "Repositorio SHA-256 varrido pelos dois scanners."
