@@ -497,6 +497,8 @@ runs:
       shell: bash
       env:
         AUDIT_BLOCKING: ${{ inputs.audit-blocking }}
+        ACTION_PATH: ${{ github.action_path }}
+        CARGO_AUDIT_VERSION: 0.23.0
       run: |
         set -uo pipefail
         if ! command -v cargo >/dev/null 2>&1; then
@@ -506,7 +508,14 @@ runs:
         echo "::group::Auditando dependencias Rust via cargo-audit..."
         audit_failed=false
         if ! command -v cargo-audit >/dev/null 2>&1; then
-          cargo install cargo-audit --locked --quiet || true
+          # Binario pronto com sha256 fixado (segundos) no lugar de compilar do
+          # fonte (~3 min por run). Fora do Linux x64 cai no cargo install.
+          bin_dir="${RUNNER_TEMP:-/tmp}/cargo-audit-bin"
+          if bash "$ACTION_PATH/../scripts/install-tool.sh" cargo-audit "$CARGO_AUDIT_VERSION" "$bin_dir"; then
+            export PATH="$bin_dir:$PATH"
+          else
+            cargo install cargo-audit --locked --quiet || true
+          fi
         fi
         if command -v cargo-audit >/dev/null 2>&1; then
           if ! cargo audit; then
