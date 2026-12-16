@@ -634,6 +634,8 @@ paths = [
   '''(?i)\.vitepress/(?:dist|cache)/''',
   '''(?i)\.(?:min\.js|map|html)$''',
   '''(?i)\.md\.[A-Za-z0-9_-]{6,}\.js$''',
+  # Mapa de hashes de arquivos que o VitePress grava no build (gh-pages).
+  '''(?i)(^|/)hashmap\.json$''',
   '''(?i)(?:^|/)(?:static/libs|chunks)/''',
   '''(?i)\.env[-_]sample$''',
   # Fixtures do scanner tokenix: PEM/pubkey de teste e strings de baixa entropia
