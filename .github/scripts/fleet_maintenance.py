@@ -15,6 +15,7 @@ So escreve com BOT_DRY_RUN=false. Relatorio: GITHUB_STEP_SUMMARY + issue unica.
 from __future__ import annotations
 
 import base64
+import http.client
 import json
 import os
 import sys
@@ -66,6 +67,13 @@ def call(method: str, path: str, body: dict | None = None, raw: bool = False):
                 return payload if raw else (json.loads(payload) if payload else {})
         except urllib.error.HTTPError as err:
             if err.code >= 500 and attempt < 2:
+                time.sleep(2 ** attempt)
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException, OSError):
+            # Falha transitoria de rede (RemoteDisconnected, DNS, timeout):
+            # retenta com backoff em vez de derrubar a manutencao inteira.
+            if attempt < 2:
                 time.sleep(2 ** attempt)
                 continue
             raise
