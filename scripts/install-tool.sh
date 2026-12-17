@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala um scanner (gitleaks | trufflehog | trivy) a partir do release oficial,
+# Instala um scanner (gitleaks | trufflehog | trivy | cargo-audit) a partir do release oficial,
 # com integridade conferida, e publica o diretorio no PATH do job.
 #
 #   install-tool.sh <ferramenta> <versao> <diretorio-destino>
@@ -29,6 +29,7 @@ trufflehog|3.99.8|X64|7c3b02f160f28929a467e29e20fba98746e0729f6e37c3c25761e4f878
 trufflehog|3.99.8|ARM64|a0382d83dd58c967af5dd0175cc732c62c836ab1d15dc9ae71b01a2d3f0911b2|92136e058307d1f6dab56d350f569ca1031f39c31b2e3aea6a53b991f03d8c91
 trivy|0.76.2|X64|bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf|6a972c69606c7b3ea4c6bdcc6fc9332ea9ad38381624310c1e85cc77345909f3
 trivy|0.76.2|ARM64|ab9d51f86e6a5fb936f605faff6b593ac51bc378fff4d3e8b9d58358b9c367c3|7844c3851b28470b6d7f0975fa0b3262c5b2272c9a54a91f522801bb8926f51f
+cargo-audit|0.23.0|X64|4f01c74ed84b2dffd0b1d37012a62cdf2a92c96e25bdf8eec7fcc0d4d3eb7811|ae133cc7bdfc6d61d1f9d000da3259423f1a232e6275e9ade45b4b4c67207b64
 '
 
 # A versao entra em URL e em nome de arquivo: so o formato de versao passa.
@@ -57,12 +58,14 @@ case "$tool:$arch" in
   trufflehog:ARM64) asset="trufflehog_${version}_linux_arm64.tar.gz" ;;
   trivy:X64) asset="trivy_${version}_Linux-64bit.tar.gz" ;;
   trivy:ARM64) asset="trivy_${version}_Linux-ARM64.tar.gz" ;;
-  gitleaks:* | trufflehog:* | trivy:*)
+  # O rustsec so publica binario pronto para x86_64 (musl, estatico).
+  cargo-audit:X64) asset="cargo-audit-x86_64-unknown-linux-musl-v${version}.tgz" ;;
+  gitleaks:* | trufflehog:* | trivy:* | cargo-audit:*)
     echo "::error::arquitetura nao suportada pelo $tool: $arch"
     exit 1
     ;;
   *)
-    echo "::error::ferramenta desconhecida: $tool (use gitleaks, trufflehog ou trivy)"
+    echo "::error::ferramenta desconhecida: $tool (use gitleaks, trufflehog, trivy ou cargo-audit)"
     exit 1
     ;;
 esac
@@ -80,7 +83,18 @@ case "$tool" in
     base="https://github.com/aquasecurity/trivy/releases/download/v${version}"
     sums="trivy_${version}_checksums.txt"
     ;;
+  cargo-audit)
+    # Sem checksums.txt no release: so a versao com sha256 fixado e aceita.
+    base="https://github.com/rustsec/rustsec/releases/download/cargo-audit/v${version}"
+    sums=""
+    ;;
 esac
+
+# Caminho do binario dentro do tarball (o do cargo-audit vem numa pasta).
+member="$tool"
+if [ "$tool" = "cargo-audit" ]; then
+  member="${asset%.tgz}/cargo-audit"
+fi
 
 pin_tar=""
 pin_bin=""
@@ -129,6 +143,10 @@ if [ -n "$pin_tar" ]; then
     exit 1
   fi
 else
+  if [ -z "$sums" ]; then
+    echo "::error::$tool $version nao tem sha256 fixado no base-actions e o release nao publica checksums"
+    exit 1
+  fi
   echo "::warning::$tool $version nao tem sha256 fixado no base-actions; conferindo apenas contra o checksums.txt do proprio release"
   curl -fsSL --retry 3 --retry-delay 2 -o "$work/$sums" "$base/$sums"
   line="$(grep -E "[[:space:]]\*?${asset}\$" "$work/$sums" || true)"
@@ -139,7 +157,10 @@ else
   (cd "$work" && printf '%s\n' "$line" | sha256sum -c -)
 fi
 
-tar -xzf "$work/$asset" -C "$work" "$tool"
+tar -xzf "$work/$asset" -C "$work" "$member"
+if [ "$member" != "$tool" ]; then
+  mv "$work/$member" "$work/$tool"
+fi
 chmod +x "$work/$tool"
 
 if [ -n "$pin_bin" ] && [ "$(sha_of "$work/$tool")" != "$pin_bin" ]; then
