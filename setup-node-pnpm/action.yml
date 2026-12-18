@@ -18,28 +18,28 @@ inputs:
 runs:
   using: "composite"
   steps:
-    # Se o package.json tem "packageManager", o pnpm/action-setup conflita
-    # ("Multiple versions of pnpm specified"); nesse caso o pnpm vem do corepack.
+    # Se o package.json fixa pnpm em "packageManager", passar `version:` junto
+    # dispara "Multiple versions of pnpm specified". Sem `version:` o
+    # pnpm/action-setup le o campo e instala a versao exata antes do cache.
     - name: Detect packageManager field
       id: pm
       shell: bash
       run: |
-        if grep -q '"packageManager"' package.json 2>/dev/null; then
+        if grep -Eq '"packageManager"[[:space:]]*:[[:space:]]*"pnpm@' package.json 2>/dev/null; then
           echo "has=true" >> "$GITHUB_OUTPUT"
         else
           echo "has=false" >> "$GITHUB_OUTPUT"
         fi
+
+    - name: Install PNPM (packageManager field)
+      if: steps.pm.outputs.has == 'true'
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
     - name: Install PNPM (action)
       if: steps.pm.outputs.has != 'true'
       uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       with:
         version: ${{ inputs.pnpm-version }}
-
-    - name: Enable corepack (packageManager field)
-      if: steps.pm.outputs.has == 'true'
-      shell: bash
-      run: corepack enable
 
     - name: Setup Node.js
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
