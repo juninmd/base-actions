@@ -465,19 +465,34 @@ runs:
         set -uo pipefail
         echo "::group::Auditando dependencias Python (nivel: $AUDIT_LEVEL)..."
         audit_failed=false
+        audit_ran=false
+        reqs="$RUNNER_TEMP/pip-audit-requirements.txt"
 
-        if command -v uv >/dev/null 2>&1; then
-          if ! uvx pip-audit --local 2>&1; then
-            audit_failed=true
-          fi
-        elif command -v pip >/dev/null 2>&1; then
-          pip install --quiet pip-audit || true
-          if command -v pip-audit >/dev/null 2>&1; then
-            if ! pip-audit --local 2>&1; then
+        # `uvx pip-audit --local` roda num ambiente isolado e auditava as
+        # dependencias do proprio pip-audit, nao as do projeto. Para uv.lock
+        # exportamos as versoes travadas e auditamos esse requirements.
+        if [ -f "uv.lock" ] && command -v uv >/dev/null 2>&1 && command -v uvx >/dev/null 2>&1; then
+          if uv export --frozen --no-emit-project --no-hashes --quiet -o "$reqs" 2>&1; then
+            audit_ran=true
+            if ! uvx pip-audit -r "$reqs" --progress-spinner off 2>&1; then
               audit_failed=true
             fi
+          else
+            echo "::warning::uv export falhou — nao foi possivel gerar requirements para o pip-audit"
+          fi
+        elif command -v pip >/dev/null 2>&1; then
+          if pip install --quiet pip-audit 2>&1; then
+            if command -v pip-audit >/dev/null 2>&1; then
+              audit_ran=true
+              if ! pip-audit --local --progress-spinner off 2>&1; then
+                audit_failed=true
+              fi
+            fi
+          else
+            echo "::warning::nao foi possivel instalar pip-audit"
           fi
         fi
+        rm -f "$reqs"
         echo "::endgroup::"
 
         if [ "$audit_failed" = "true" ]; then
@@ -487,8 +502,14 @@ runs:
           else
             echo "::warning::Vulnerabilidades encontradas nas dependencias Python"
           fi
-        else
+        elif [ "$audit_ran" = "true" ]; then
           echo "Audit de dependencias Python concluido sem vulnerabilidades conhecidas"
+        else
+          echo "::warning::Audit Python nao executou (uv/pip indisponivel ou falha ao preparar)"
+          if [ "$AUDIT_BLOCKING" = "true" ]; then
+            echo "::error::audit-blocking=true e o audit Python nao rodou"
+            exit 1
+          fi
         fi
 
     # ─── Rust ─────────────────────────────────────────
