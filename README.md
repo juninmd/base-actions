@@ -4,12 +4,12 @@ Central repository for standardizing GitHub Actions workflows across all **junin
 
 ## 📋 Features
 
-- **Validate PR**: Tech-agnostic validation (Node/pnpm/npm, Python/uv/pip). Checks for secrets, builds, lints, and tests.
+- **Validate PR**: Tech-agnostic validation (Node com npm/pnpm/yarn/bun, Python com uv/pip, audit de Go e Rust). Checks for secrets, builds, lints, tests e auditoria de dependencias.
 - **Docker Build & Push**: Standardized build with cache and push to GHCR.
 - **ArgoCD Deploy**: Automated sync for ArgoCD applications.
 - **Commit Lint**: Conventional Commits validation for PRs and pushes.
-- **Node CI**: pnpm typecheck, build and lint.
-- **Release & Tagging**: Date-based tag generation plus GitHub release notes.
+- **Node CI**: pnpm typecheck (local TypeScript), build and lint.
+- **Release & Tagging**: Date-based or semver tag generation plus GitHub release notes.
 - **Security**: Gitleaks + TruffleHog no historico git e em issues/PRs/comentarios; Trivy, Semgrep e zizmor no filesystem (ver [Camadas de seguranca](#️-camadas-de-seguranca)).
 - **Quality Check / Security Scan / Comments Scan / SAST / Setup Node+pnpm / Setup Ollama**: composite actions avulsas (ver [Composite actions avulsas](#-composite-actions-avulsas)).
 
@@ -37,12 +37,17 @@ jobs:
       lint-blocking: false     # true = falha de lint reprova o gate (padrao: so warning)
       strict-install: false    # true = lockfile desatualizado reprova (padrao: fallback com warning)
       audit: true              # true = executa auditoria de vulnerabilidades (padrao: true)
-      audit-level: 'high'      # nivel minimo de severidade (low, moderate, high, critical) (padrao: high)
+      audit-level: 'high'      # nivel minimo de severidade Node (low, moderate, high, critical) (padrao: high)
       audit-blocking: false    # true = vulnerabilidade reprova o gate (padrao: false)
+      install-ffmpeg: false    # true = instala ffmpeg antes dos testes de render
+      persist-credentials: false # true = mantem credencial do checkout para dependencia git privada
 ```
 
-Suporta npm, pnpm e yarn (detectado pelo lockfile) e Python (uv/pip). O cache de
-dependencias e automatico (npm via `setup-node`, pnpm via store).
+Suporta npm, pnpm, yarn e bun (detectado pelo lockfile), Python (uv/pip) e audita
+Go (`govulncheck`) e Rust (`cargo-audit`) quando o projeto tem `go.mod`/`Cargo.lock`.
+O cache de dependencias e automatico (npm via `setup-node`, pnpm via store).
+`audit-level` controla o limiar do npm/pnpm/yarn/bun; `pip-audit`, `cargo-audit` e
+`govulncheck` reportam todos os avisos do proprio ecossistema.
 
 ### 2. Docker Build & Push
 Add this to `.github/workflows/build.yml`:
@@ -242,7 +247,55 @@ jobs:
     uses: juninmd/base-actions/.github/workflows/reusable-pr-labeler.yml@main
 ```
 
-### 13. Segredos em issues, PRs e comentarios
+### 13. Security Scan (histórico git)
+Varre o histórico completo (ou o intervalo `base..head`) com Gitleaks + TruffleHog.
+Add this to `.github/workflows/security-scan.yml`:
+
+```yaml
+name: Security Scan
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    uses: juninmd/base-actions/.github/workflows/reusable-security-scan.yml@main
+    with:
+      fail-on-findings: true
+      trufflehog: true
+      trufflehog-verify: true
+```
+
+### 14. SAST (filesystem)
+Roda TruffleHog, Trivy, Semgrep e zizmor no conteúdo atual do repositório.
+Add this to `.github/workflows/sast.yml`:
+
+```yaml
+name: SAST
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sast:
+    uses: juninmd/base-actions/.github/workflows/reusable-sast.yml@main
+    with:
+      fail-semgrep: false   # relatorio no primeiro ciclo; true reprova
+      fail-zizmor: false    # zizmor em modo relatorio por padrao
+```
+
+### 15. Segredos em issues, PRs e comentarios
 Segredo colado em comentario nao esta no git: nenhum gate de codigo enxerga. Este workflow
 varre cada texto novo na hora (payload do evento, sem API) e o repositorio inteiro no
 agendamento, com Gitleaks + TruffleHog. Add this to `.github/workflows/comments-scan.yml`:
@@ -317,7 +370,7 @@ Versao customizada (sem hash fixado) cai no `checksums.txt` do proprio release, 
 | `comments-scan` | Gitleaks + TruffleHog em issues, PRs, comentarios, reviews e notas de release |
 | `sast` | TruffleHog + Trivy + Semgrep + zizmor no filesystem atual |
 | `quality-check` | Lint e testes com pnpm; script ausente e erro de configuracao, nao sucesso |
-| `setup-node-pnpm` | Node + pnpm (corepack quando ha `packageManager`) e install com cache |
+| `setup-node-pnpm` | Node + pnpm (versao do `packageManager` ou `pnpm-version`) e install com cache |
 | `setup-ollama` | Ollama em versao fixa (checksum) + modelo em cache; so Linux |
 
 ```yaml
@@ -329,13 +382,27 @@ Versao customizada (sem hash fixado) cai no `checksums.txt` do proprio release, 
 
 ## 🛠 Desenvolvimento
 
-Requisitos locais: `actionlint`, `shellcheck`, Python 3 com `pyyaml` (`pip install pyyaml`) e,
-para o contrato do ruleset, `gitleaks`. Os runtimes das actions (Node, Python, Docker) vem do
-runner do GitHub, nao da sua maquina.
+Requisitos locais: `actionlint`, `shellcheck`, Python 3 com `pyyaml` (`pip install pyyaml`) e
+`zizmor` (`pip install zizmor`); para o contrato do ruleset, `gitleaks`. Os runtimes das
+actions (Node, Python, Docker) vem do runner do GitHub, nao da sua maquina.
 
-`make lint` roda os mesmos gates do CI (actionlint + `lint-actions.py` + shellcheck dos
-`scripts/` + zizmor + regressoes; para o zizmor, `pip install zizmor`). Veja
-[CONTRIBUTING.md](CONTRIBUTING.md) e [SECURITY.md](SECURITY.md).
+`make lint` roda os mesmos gates do job `lint` do CI: `actionlint`, `lint-actions.py`
+(schema, injecao, shellcheck, pins/versoes), shellcheck de `scripts/*.sh`, `zizmor` e a
+regressao do coletor de comentarios. Os demais testes de regressao rodam direto:
+
+```bash
+python .github/scripts/test-comments-scan.py
+python .github/scripts/test-validate-pr-secrets.py
+python .github/scripts/test-auto-merge-billing.py
+python .github/scripts/test-fleet-audit.py
+python testdata/assert.py gitleaks   # contrato do ruleset de secrets
+```
+
+O workflow `CI` roda esses gates e smoke tests que executam as actions de verdade:
+`validate-pr` em projetos Node (npm/pnpm/yarn), gate de teste vermelho, `test-script`,
+`lint-blocking` e `node-version`, além de chamar o próprio `reusable-validate.yml` para
+pegar `startup_failure` na hora. Veja [CONTRIBUTING.md](CONTRIBUTING.md) e
+[SECURITY.md](SECURITY.md).
 
 ## 🔐 Permissoes exigidas do repositorio chamador
 
@@ -345,11 +412,20 @@ Se o seu workflow declara `permissions:` no topo, o job que chama precisa conced
 | Workflow chamado | Permissoes necessarias no caller |
 |---|---|
 | `reusable-validate.yml` | `contents: read` |
+| `reusable-node-ci.yml` | `contents: read` |
+| `reusable-commit-lint.yml` | `contents: read` |
 | `reusable-security-scan.yml` | `contents: read` |
 | `reusable-sast.yml` | `contents: read` |
 | `reusable-comments-scan.yml` | `contents: read`, **`issues: read`**, **`pull-requests: read`** |
 | `reusable-docker-build.yml` | `contents: read`, **`packages: write`** |
 | `reusable-deploy.yml` | `contents: read` |
+| `reusable-codeql.yml` | `contents: read`, **`security-events: write`** |
+| `reusable-pages.yml` | `contents: read`, **`pages: write`**, **`id-token: write`** |
+| `reusable-stale.yml` | **`issues: write`**, **`pull-requests: write`** |
+| `reusable-pr-labeler.yml` | `contents: read`, **`pull-requests: write`** |
+| `reusable-release-drafter.yml` | **`contents: write`**, **`pull-requests: write`**, **`issues: write`** |
+| `reusable-release.yml` | **`contents: write`** (ou secret `GH_TOKEN` com escrita) |
+| `reusable-dependabot-auto-merge.yml` | **`contents: write`**, **`pull-requests: write`** |
 
 Omitir o bloco `permissions:` no caller tambem funciona (herda o default do repo).
 O que **nao** funciona e declarar menos do que o workflow chamado pede — isso vira
@@ -423,7 +499,7 @@ padrão do Gitleaks com regras nascidas de vazamentos reais encontrados nos repo
 | `juninmd-authorization-header` | `Bearer …` / `Basic …` hardcoded |
 
 O ruleset padrão do Gitleaks não cobria vários desses formatos. O catálogo
-completo — 68 regras custom, regex, origem (tokenix, TruffleHog, Gitleaks) e os
+completo — 72 regras custom, regex, origem (tokenix, TruffleHog, Gitleaks) e os
 padrões que ficaram de fora por risco de falso positivo — está em
 [SECRET-PATTERNS.md](SECRET-PATTERNS.md).
 
@@ -444,22 +520,8 @@ com caso de teste junto.
 python testdata/assert.py gitleaks   # roda igual na máquina
 ```
 
-## 🧪 Desenvolvendo neste repo
-
 > `setup-ollama` baixa a versao fixada do release oficial e confere o tarball contra o
-> `sha256sum.txt` publicado (sem `curl | sh`), como actionlint e gitleaks.
-
-```bash
-actionlint                              # lint dos workflows
-python .github/scripts/lint-actions.py  # lint das composite actions
-python testdata/assert.py gitleaks      # contrato do ruleset de secrets
-```
-
-O workflow `CI` roda os tres — o contrato do gitleaks entra via `workflow_call`, entao
-roda em todo PR e nao so quando `gitleaks.toml` e tocado. Mais os smoke tests, que executam
-as actions de verdade: um caso que **exige** que um teste vermelho derrube o `validate-pr`,
-um que assere `node -v` depois de pedir `node-version: '20'`, e um que chama o proprio
-`reusable-validate.yml` para pegar `startup_failure` na hora.
+> `sha256sum.txt` publicado (sem `curl | sh`).
 
 ---
 Built with ❤️ by [juninmd](https://github.com/juninmd)

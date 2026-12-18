@@ -157,6 +157,16 @@ def main() -> int:
         proc = run(tmp_path / "bad2", port, SCAN_MODE="full", SCAN_REPOSITORY="../../etc")
         check(proc.returncode != 0, "repositorio invalido deveria falhar", failures)
 
+        # 6) limite de itens para de chamar a API em vez de paginar endpoints vazios
+        calls.clear()
+        out = tmp_path / "limit"
+        proc = run(out, port, SCAN_MODE="full", SCAN_MAX_ITEMS="2")
+        check(proc.returncode == 0, f"limit: exit {proc.returncode}: {proc.stdout}{proc.stderr}", failures)
+        limited = json.loads((out / "index.json").read_text()) if (out / "index.json").exists() else {}
+        check(len(limited) == 2, f"limit: esperava 2 textos, veio {len(limited)}", failures)
+        check(calls == [f"/repos/{REPO}/issues"],
+              f"limit: deveria parar apos o primeiro endpoint (chamou {calls})", failures)
+
     server.shutdown()
     for failure in failures:
         print(f"::error::{failure}")

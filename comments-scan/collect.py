@@ -167,13 +167,16 @@ def request(url: str):
 def paginate(path: str, params: dict):
     query = urllib.parse.urlencode({k: v for k, v in params.items() if v})
     url = f"{API}/repos/{REPO}/{path}" + (f"?{query}" if query else "")
-    while url:
+    # Para de chamar a API assim que MAX_ITEMS e atingido: os endpoints seguintes
+    # nao gastam requests nem paginas para itens que save() vai descartar.
+    while url and len(index) < MAX_ITEMS:
         data, link = request(url)
         if not isinstance(data, list):
             return
-        yield from data
-        if len(index) >= MAX_ITEMS:
-            return
+        for item in data:
+            if len(index) >= MAX_ITEMS:
+                return
+            yield item
         nxt = re.search(r'<([^>]+)>;\s*rel="next"', link or "")
         url = nxt.group(1) if nxt else ""
         # so segue paginacao dentro da propria API: o header nao e confiavel
