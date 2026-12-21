@@ -64,8 +64,11 @@ on:
 # entradas que distinguem as pernas de uma matrix (python/node/test-script), senao
 # uma perna cancela a outra e o required check fica `cancelled` sem log.
 
+permissions:
+  contents: read
+
 concurrency:
-  group: ba-validate-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.python-version }}-${{ inputs.node-version }}-${{ inputs.test-script }}
+  group: ba-validate-${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.python-version }}-${{ inputs.node-version }}-${{ inputs.test-script }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

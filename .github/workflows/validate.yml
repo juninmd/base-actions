@@ -1,0 +1,20 @@
+name: Validate
+
+# Guardrail de PR do proprio repo: exercita o reusable-validate publicado em @main
+# (o CI local cobre a versao da branch via call-reusable-validate).
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    permissions:
+      contents: read
+    uses: juninmd/base-actions/.github/workflows/reusable-validate.yml@main

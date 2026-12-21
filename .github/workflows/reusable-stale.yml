@@ -28,6 +28,10 @@ permissions:
   issues: write
   pull-requests: write
 
+concurrency:
+  group: ba-stale-${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
   stale:
     runs-on: ubuntu-latest
