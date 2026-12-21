@@ -13,6 +13,18 @@ Central repository for standardizing GitHub Actions workflows across all **junin
 - **Security**: Gitleaks + TruffleHog no historico git e em issues/PRs/comentarios; Trivy, Semgrep e zizmor no filesystem (ver [Camadas de seguranca](#️-camadas-de-seguranca)).
 - **Quality Check / Security Scan / Comments Scan / SAST / Setup Node+pnpm / Setup Ollama**: composite actions avulsas (ver [Composite actions avulsas](#-composite-actions-avulsas)).
 
+## 🖼️ Visão geral
+
+![Guardrails e higiene dos workflows do base-actions](docs/evidence/base-actions-guardrails.png)
+
+O repositório reúne **15 reusable workflows**, **9 composite actions** e os workflows
+de CI/guardrails do próprio projeto. Todos os workflows têm `permissions:` explícito no
+topo, `timeout-minutes` nos jobs com runner, `concurrency` nos fluxos concorrentes e
+actions de terceiros fixadas por SHA de 40 caracteres. Os quatro guardrails de baseline
+(`reusable-validate`, `reusable-security-scan`, `reusable-sast` e
+`reusable-comments-scan`) são chamados via `@main` em `validate.yml`, `security-scan.yml`,
+`sast.yml` e `comments-scan.yml`.
+
 ## 📌 Versionamento
 
 Ao publicar um release `vX.Y.Z`, o workflow `update-major-tag` move a tag `vX`. Prefira

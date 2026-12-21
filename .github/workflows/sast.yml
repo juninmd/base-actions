@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: sast-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   sast:
     uses: juninmd/base-actions/.github/workflows/reusable-sast.yml@main

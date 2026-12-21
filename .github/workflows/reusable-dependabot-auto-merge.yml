@@ -18,6 +18,10 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: ba-dependabot-auto-merge-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   auto-merge:
     # `github.actor` e quem disparou o ULTIMO evento, nao o autor do PR: num PR de

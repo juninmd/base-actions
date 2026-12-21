@@ -56,6 +56,11 @@ on:
 # Sem `concurrency` e sem `secrets:` de proposito (mesmos motivos do
 # reusable-validate / reusable-security-scan).
 
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
 concurrency:
   group: ba-comments-scan-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

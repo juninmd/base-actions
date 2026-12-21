@@ -36,6 +36,9 @@ on:
       ARGOCD_AUTH_TOKEN:
         required: false
 
+permissions:
+  contents: read
+
 # Deploy nunca é cancelado no meio; apenas serializa por app.
 concurrency:
   group: deploy-${{ inputs.app-name }}

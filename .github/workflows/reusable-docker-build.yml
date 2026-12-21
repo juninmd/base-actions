@@ -53,6 +53,10 @@ on:
           BuildKit secrets, `id=value` por linha, lidos no Dockerfile com
           `RUN --mount=type=secret`. Use no lugar de build-args para tokens.
 
+permissions:
+  contents: read
+  packages: write
+
 # chaveado pela imagem, nao por github.workflow (que num workflow chamado e o
 # nome do workflow do CALLER e colocaria dois jobs distintos no mesmo grupo).
 concurrency:
