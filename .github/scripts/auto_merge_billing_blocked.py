@@ -51,8 +51,9 @@ AUTHORS = {
     a.strip()
     for a in env(
         "BOT_AUTHORS",
-        "juninmd,dependabot[bot],renovate[bot],github-actions[bot],"
-        "claude[bot],copilot-swe-agent[bot],google-labs-jules[bot]",
+        # Regra do dono: so PRs abertos por ele ou pelo App dele. Outro autor so entra
+        # de proposito, via a variavel AUTOMERGE_AUTHORS.
+        "juninmd,juninmd-bot[bot]",
     ).split(",")
     if a.strip()
 }

@@ -102,7 +102,8 @@ Reference in workflows with `uses: juninmd/base-actions/<action>@main`
 - `.github/workflows/auto-merge-billing-blocked.yml` roda neste repo publico e usa o
   secret `AUTOMERGE_TOKEN` (PAT fine-grained) para mesclar PRs cujos checks nao
   iniciam por `recent account payments have failed` / `spending limit`.
-- So mescla autores da allowlist (`AUTOMERGE_AUTHORS`), apenas no branch default,
+- So mescla autores da allowlist (`AUTOMERGE_AUTHORS`); o padrao e so `juninmd` e
+  `juninmd-bot[bot]` (Dependabot, Jules e outros bots ficam de fora). Apenas no branch default,
   e somente quando **toda** falha for de billing.
 - Opt-out por PR: label `do-not-merge` (configuravel em `AUTOMERGE_DENY_LABELS`).
 
