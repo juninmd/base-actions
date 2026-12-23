@@ -44,7 +44,13 @@ check("API que nao avanca a pagina falha fechado", m.billing_only(PR) is False)
 m.api = fake_api([{"billing": True}] * 3)
 check("pagina unica de billing libera", m.billing_only(PR) is True)
 
+# Regra do dono: sem AUTOMERGE_AUTHORS, so ele e o App dele sao mesclados.
+if not os.environ.get("BOT_AUTHORS"):
+    check("allowlist padrao e so juninmd e juninmd-bot[bot]", m.AUTHORS == {"juninmd", "juninmd-bot[bot]"})
+    check("dependabot fica de fora por padrao", "dependabot[bot]" not in m.AUTHORS)
+
 if failures:
     print("FAIL:", *failures, sep="\n  ")
     sys.exit(1)
 print("auto-merge-billing: ok")
+
