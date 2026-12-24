@@ -166,6 +166,10 @@ Versionamento semantico opcional (`vX.Y.Z` a partir de Conventional Commits: `fe
 `fix`/demais = patch, `!`/`BREAKING CHANGE` = major): passe `with: { versioning: semver }`.
 O padrao continua `vYYYY.MM.DD-sha`.
 
+Refazer o job num commit ja publicado reaproveita a tag dele em vez de criar outra versao. O workflow
+expoe `outputs.tag` e `outputs.created` (`true` so quando a tag nasceu nesta execucao), para um job
+seguinte publicar pacote ou imagem apenas quando ha versao nova.
+
 ### 7. Release Drafter & Autolabeler
 Add this to `.github/workflows/release-drafter.yml`:
 
@@ -406,6 +410,7 @@ regressao do coletor de comentarios. Os demais testes de regressao rodam direto:
 python .github/scripts/test-comments-scan.py
 python .github/scripts/test-validate-pr-secrets.py
 python .github/scripts/test-auto-merge-billing.py
+python .github/scripts/test-reusable-release.py
 python .github/scripts/test-fleet-audit.py
 python testdata/assert.py gitleaks   # contrato do ruleset de secrets
 ```

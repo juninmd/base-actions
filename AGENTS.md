@@ -9,7 +9,7 @@ Central repository for standardized GitHub Actions composite actions and reusabl
 
 ## Commands
 - Lint (same gates as the CI `lint` job): `make lint`
-- Script tests: `python .github/scripts/test-validate-pr-secrets.py`, `python .github/scripts/test-comments-scan.py`, `python .github/scripts/test-auto-merge-billing.py`
+- Script tests: `python .github/scripts/test-validate-pr-secrets.py`, `python .github/scripts/test-comments-scan.py`, `python .github/scripts/test-auto-merge-billing.py`, `python .github/scripts/test-reusable-release.py`
 - Gitleaks config contract: `python testdata/assert.py gitleaks`
 
 ## Available Actions
