@@ -25,10 +25,13 @@ actions de terceiros fixadas por SHA de 40 caracteres. Os quatro guardrails de b
 `reusable-comments-scan`) são chamados via `@main` em `validate.yml`, `security-scan.yml`,
 `sast.yml` e `comments-scan.yml`.
 
+Todos os inputs, saidas e secrets, com o valor padrao de cada um, estao em
+[docs/inputs.md](docs/inputs.md).
+
 ## 📌 Versionamento
 
-Ao publicar um release `vX.Y.Z`, o workflow `update-major-tag` move a tag `vX`. Prefira
-`@v1` a `@main`: um commit quebrado no `main` so chega a voce no proximo release.
+Use `@main`: ainda nao ha release publicado, entao `@v1` nao existe e derruba o workflow que o
+referencia. Quando o `v1.0.0` sair, o workflow `update-major-tag` passa a manter a tag `v1`.
 Toda action de terceiro usada aqui e fixada por SHA de commit.
 
 ## 🛠 Usage
