@@ -8,7 +8,7 @@
 15 reusable workflows, 9 composite actions públicas e 1 action interna; scanners com versão e SHA-256 fixados, defesa em camadas e regressões que executam as próprias actions.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/juninmd/base-actions/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/juninmd/base-actions/actions/workflows/ci.yml)
-[![Validate](https://img.shields.io/github/actions/workflow/status/juninmd/base-actions/validate.yml?branch=main&style=for-the-badge&label=validate)](https://github.com/juninmd/base-actions/actions/workflows/validate.yml)
+[![Comments Scan](https://img.shields.io/github/actions/workflow/status/juninmd/base-actions/comments-scan.yml?branch=main&style=for-the-badge&label=comments%20scan)](https://github.com/juninmd/base-actions/actions/workflows/comments-scan.yml)
 [![Security Scan](https://img.shields.io/github/actions/workflow/status/juninmd/base-actions/security-scan.yml?branch=main&style=for-the-badge&label=security%20scan)](https://github.com/juninmd/base-actions/actions/workflows/security-scan.yml)
 [![SAST](https://img.shields.io/github/actions/workflow/status/juninmd/base-actions/sast.yml?branch=main&style=for-the-badge&label=SAST)](https://github.com/juninmd/base-actions/actions/workflows/sast.yml)
 [![Gitleaks contract](https://img.shields.io/github/actions/workflow/status/juninmd/base-actions/test-gitleaks-config.yml?branch=main&style=for-the-badge&label=gitleaks%20contract)](https://github.com/juninmd/base-actions/actions/workflows/test-gitleaks-config.yml)
