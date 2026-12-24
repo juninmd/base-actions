@@ -19,39 +19,39 @@ on:
         required: false
         default: ''
       push:
-        type: boolean
-        required: false
-        default: true
         description: false = build-only (útil em PR, valida o Dockerfile sem publicar).
-      provenance:
         type: boolean
         required: false
         default: true
+      provenance:
         description: Attestation de proveniencia (SLSA). Mesmo default da composite.
+        type: boolean
+        required: false
+        default: true
       sbom:
+        description: Attestation de SBOM. Mesmo default da composite.
         type: boolean
         required: false
         default: false
-        description: Attestation de SBOM. Mesmo default da composite.
       charts-path:
-        type: string
-        required: false
-        default: ''
         description: >-
           Path inside juninmd/app-charts to pin the freshly-built image tag into.
           When set (and CHARTS_TOKEN is provided) the new ${github.sha} tag is
           committed back so ArgoCD auto-sync rolls it out. Empty = build only.
+        type: string
+        required: false
+        default: ''
     secrets:
       GH_TOKEN:
-        required: false
         description: 'Token para push no GHCR (default: GITHUB_TOKEN do caller)'
+        required: false
       CHARTS_TOKEN:
         required: false
       BUILD_SECRETS:
-        required: false
         description: >-
           BuildKit secrets, `id=value` por linha, lidos no Dockerfile com
           `RUN --mount=type=secret`. Use no lugar de build-args para tokens.
+        required: false
 
 permissions:
   contents: read
