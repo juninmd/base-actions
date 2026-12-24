@@ -5,18 +5,18 @@ on:
     inputs:
       node-version:
         description: 'Node.js version'
-        required: false
         type: string
+        required: false
         default: '20'
       run-build:
         description: 'Whether to run pnpm build'
-        required: false
         type: boolean
+        required: false
         default: true
       run-typecheck:
         description: 'Whether to run pnpx typecheck'
-        required: false
         type: boolean
+        required: false
         default: true
 
 permissions:

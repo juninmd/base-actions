@@ -258,7 +258,7 @@ runs:
     - name: Remover dump
       if: always()
       shell: bash
-      run: rm -rf "$RUNNER_TEMP/gh-text-dump" "$RUNNER_TEMP/comments-gitleaks.json" "$RUNNER_TEMP/comments-trufflehog.jsonl" "$RUNNER_TEMP/comments-trufflehog.jsonl.raw"
+      run: rm -rf "$RUNNER_TEMP/gh-text-dump" "$RUNNER_TEMP/comments-gitleaks.json" "$RUNNER_TEMP/comments-trufflehog.jsonl" "$RUNNER_TEMP/comments-trufflehog.jsonl.raw" "$RUNNER_TEMP/comments-ignore.json" "$RUNNER_TEMP/comments-trufflehog.log"
 
     - name: Gate de segredos em comentarios
       shell: bash

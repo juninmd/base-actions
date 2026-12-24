@@ -370,7 +370,7 @@ runs:
           exit 1
         fi
 
-    - name: Remover config temporaria
+    - name: Limpar arquivos temporarios
       if: always()
       shell: bash
-      run: rm -f .gitleaks-base.toml
+      run: rm -f .gitleaks-base.toml "$RUNNER_TEMP/gitleaks-report.json" "$RUNNER_TEMP/trufflehog-report.jsonl" "$RUNNER_TEMP/trufflehog.log"
