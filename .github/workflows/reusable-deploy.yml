@@ -15,10 +15,10 @@ on:
         required: false
         default: argocd.antonio-code.duckdns.org
       require-token:
+        description: 'true = ARGOCD_AUTH_TOKEN ausente reprova (padrao: pula com warning).'
         type: boolean
         required: false
         default: false
-        description: 'true = ARGOCD_AUTH_TOKEN ausente reprova (padrao: pula com warning).'
       force:
         type: boolean
         required: false
@@ -28,10 +28,10 @@ on:
         required: false
         default: false
       wait-timeout:
+        description: 'Segundos esperando Synced/Healthy depois do sync (0 = nao espera).'
         type: number
         required: false
         default: 0
-        description: 'Segundos esperando Synced/Healthy depois do sync (0 = nao espera).'
     secrets:
       ARGOCD_AUTH_TOKEN:
         required: false

@@ -61,7 +61,6 @@ jobs:
           # Detector Github do TruffleHog: ghp_[0-9a-zA-Z]{36}. O detector AWS
           # nao disparou no v3.99.8 local, o Github sim.
           pat="ghp_$(openssl rand -hex 18)"
-          mkdir -p .sast-probe
           printf 'github_token = "%s"\n' "$pat" > .sast-probe/token.txt
       # A credencial e fake: nao autentica em lugar nenhum, entao o modo
       # verify padrao (--results=verified) a descartaria. O probe desliga o

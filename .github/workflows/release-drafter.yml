@@ -26,38 +26,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Garantir que as labels existem
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          while IFS='|' read -r name color; do
-            [ -n "$name" ] || continue
-            # so "already exists" e tolerado: engolir tudo esconderia falha de
-            # auth, rate limit ou rede, e o autolabeler quebraria depois na label
-            # que nao foi criada -- o modo de falha que este passo existe para evitar.
-            if err=$(gh label create "$name" --color "$color" 2>&1); then
-              echo "label '$name' criada"
-            elif printf '%s' "$err" | grep -qi 'already exists'; then
-              echo "label '$name' ja existe"
-            else
-              echo "::error::falha ao criar label '$name': $err"
-              exit 1
-            fi
-          done <<'LABELS'
-          feature|0e8a16
-          enhancement|0e8a16
-          fix|d73a4a
-          bug|d73a4a
-          security|b60205
-          dependencies|0366d6
-          docs|0075ca
-          ci|c5def5
-          refactor|fbca04
-          chore|ededed
-          breaking|b60205
-          skip-changelog|ededed
-          LABELS
+        uses: juninmd/base-actions/.github/actions/ensure-labels@main
 
       - uses: release-drafter/release-drafter@978bb0b30c5ee8cdd332ced253758157150d43f0 # v7
         with:

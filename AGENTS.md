@@ -27,7 +27,7 @@ Central repository for standardized GitHub Actions composite actions and reusabl
 - `reusable-validate.yml` - CI agnóstico (Node/pnpm/npm/yarn/bun, Python/uv/pip, Playwright)
 - `reusable-security-scan.yml` - Varredura de segredos no historico (Gitleaks + TruffleHog)
 - `reusable-comments-scan.yml` - Varredura de segredos em issues/PRs/comentarios (Gitleaks + TruffleHog)
-- `reusable-docker-build.yml` - Build e push Docker GHCR multi-arch
+- `reusable-docker-build.yml` - Build e push Docker GHCR (uma arquitetura, a do runner)
 - `reusable-deploy.yml` - Deploy e sync ArgoCD
 - `reusable-release-drafter.yml` - Release notes e rotulagem de PRs
 - `reusable-release.yml` - Publicação de tags e releases semânticas
@@ -39,6 +39,12 @@ Central repository for standardized GitHub Actions composite actions and reusabl
 - `reusable-sast.yml` - TruffleHog (segredo verificado ao vivo) + Trivy (CVE/IaC/segredo) + Semgrep + zizmor (workflows); usa `sast/action.yml`
 - `reusable-stale.yml` - Gestão automática de issues/PRs inativos
 - `reusable-pr-labeler.yml` - Triagem automática de PRs por escopo de pastas
+
+## Workflows do proprio repo
+- `daily-maintenance.yml` / `pr-guard.yml` - relatorio diario e guarda de PRs dos repos publicos do owner
+- `auto-merge-billing-blocked.yml` - merge de PRs parados so por billing (ver secao abaixo)
+- `update-major-tag.yml` / `release-drafter.yml` - tag `vX` e rascunho de release
+- Inputs, saidas e secrets de tudo: `docs/inputs.md`, gerado por `.github/scripts/gen-inputs-doc.py`
 
 ## Structure
 ```
@@ -64,7 +70,8 @@ Reference in workflows with `uses: juninmd/base-actions/<action>@main`
   + `shellcheck scripts/*.sh` + `zizmor` + regressao do comments-scan; requer `actionlint`,
   `shellcheck` e `pip install pyyaml zizmor`).
 - Testes locais: `python .github/scripts/test-validate-pr-secrets.py`,
-  `python .github/scripts/test-comments-scan.py`, `python .github/scripts/test-auto-merge-billing.py` e
+  `python .github/scripts/test-comments-scan.py`, `python .github/scripts/test-auto-merge-billing.py`,
+  `python .github/scripts/test-reusable-release.py` e
   `python testdata/assert.py gitleaks` (contrato do `gitleaks.toml`).
 - Bump de versao de gitleaks/trufflehog/trivy: troque o default em TODAS as actions/reusables
   e adicione o sha256 (tarball e binario, X64 e ARM64) em `scripts/install-tool.sh` — o linter

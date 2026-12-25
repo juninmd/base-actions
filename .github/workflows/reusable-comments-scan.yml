@@ -53,8 +53,8 @@ on:
         required: false
         default: ''
 
-# Sem `concurrency` e sem `secrets:` de proposito (mesmos motivos do
-# reusable-validate / reusable-security-scan).
+# Sem `secrets:` de proposito: a action usa github.token, que o caller concede
+# pelas permissions. O `concurrency` evita duas varreduras full simultaneas.
 
 permissions:
   contents: read

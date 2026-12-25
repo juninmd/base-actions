@@ -63,6 +63,6 @@ jobs:
 ```
 
 ## 🧠 Funcionamento do Cache
-Esta action utiliza `actions/cache@v4` internamente nas pastas do Ollama (`~/.ollama/models`). 
+Esta action utiliza a engine nativa de cache do GitHub Actions (`~/.ollama/models`).
 
-Como a v4 tem um mecanismo de post-run, **o modelo baixado no pull será salvo no cache automaticamente ao final do job inteiro, sem que um passo de cleanup precise ser disparado**. Na rodada seguinte, ele o injeta antes do host levantar, economizando minutos valiosos na pipeline.
+O cache é restaurado antes do serviço subir e salvo automaticamente no fim do job, sem passo manual de cleanup. Na rodada seguinte o modelo já está disponível e o pull é pulado.

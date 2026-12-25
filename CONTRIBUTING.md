@@ -19,6 +19,7 @@ Regras que o linter e o CI cobram:
   o teto do caller derruba o run inteiro com `startup_failure`.
 - Defaults novos devem preservar o comportamento atual. Comportamento mais estrito entra
   como input opt-in (ex.: `lint-blocking`, `strict-install`, `require-token`).
+- Mudou input, saida ou secret? Regrave a referencia: `python .github/scripts/gen-inputs-doc.py`.
 - YAML em LF, sem BOM.
 
 ## Commits e releases
@@ -28,4 +29,4 @@ e escolhe a versao a partir das labels do PR.
 
 Ao publicar um release `vMAJOR.MINOR.PATCH`, o workflow `update-major-tag` move a tag
 `vMAJOR`. O primeiro release deve ser `v1.0.0` (ajuste o rascunho antes de publicar).
-Consumidores devem migrar de `@main` para `@v1`.
+Ate la, consumidores usam `@main`: a tag `v1` so passa a existir depois desse release.
