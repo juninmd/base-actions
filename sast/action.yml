@@ -402,3 +402,10 @@ runs:
           echo "::error::SAST reprovou:$blocked. Detalhes no resumo do job."
           exit 1
         fi
+
+    # Relatorios ficam so no RUNNER_TEMP e nao sobrevivem ao job; o Semgrep pode
+    # carregar trechos de codigo e o cleanup tambem cobre falha no meio da varredura.
+    - name: Limpar relatorios temporarios
+      if: always()
+      shell: bash
+      run: rm -f "$RUNNER_TEMP/th-report.json" "$RUNNER_TEMP/trivy-report.json" "$RUNNER_TEMP/semgrep-report.json" "$RUNNER_TEMP/zizmor-report.json"

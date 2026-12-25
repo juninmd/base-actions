@@ -513,6 +513,16 @@ runs:
         fi
 
     # ─── Rust ─────────────────────────────────────────
+    # O binario pronto do cargo-audit (mesma versao fixada do passo abaixo) e
+    # cacheado por OS/arch como os outros scanners; o install-tool.sh confere o
+    # sha256 fixado tambem no binario restaurado do cache.
+    - name: Restaurar cargo-audit do cache
+      if: inputs.audit == 'true' && hashFiles('Cargo.lock', 'Cargo.toml') != ''
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ${{ runner.temp }}/cargo-audit-bin
+        key: cargo-audit-${{ runner.os }}-${{ runner.arch }}-0.23.0
+
     - name: Audit Rust dependencies
       if: inputs.audit == 'true' && hashFiles('Cargo.lock', 'Cargo.toml') != ''
       shell: bash

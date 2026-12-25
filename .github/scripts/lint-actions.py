@@ -169,11 +169,16 @@ def check_action(path: str) -> None:
     shellcheck(path, scripts)
 
 
+def action_files(include_internal: bool = True) -> list[Path]:
+    files = sorted(Path(".").glob("*/action.yml"))
+    if include_internal:
+        files += sorted(Path(".github/actions").glob("*/action.yml"))
+    return files
+
+
 def check_pins() -> int:
     """Actions de terceiros precisam de SHA; locais e do proprio repo ficam de fora."""
-    files = sorted(
-        [*Path(".github/workflows").glob("*.yml"), *Path(".").glob("*/action.yml")]
-    )
+    files = sorted([*Path(".github/workflows").glob("*.yml"), *action_files()])
     for path in files:
         raw = path.read_text(encoding="utf-8")
         for ref in USES.findall(raw):
@@ -214,7 +219,7 @@ def check_scanner_versions() -> None:
         parts = line.strip().split("|")
         if len(parts) == 5 and re.fullmatch(r"[0-9a-f]{64}", parts[3]) and re.fullmatch(r"[0-9a-f]{64}", parts[4]):
             pinned.add((parts[0], parts[1], parts[2]))
-    files = [*sorted(Path(".").glob("*/action.yml")), *sorted(Path(".github/workflows").glob("reusable-*.yml"))]
+    files = [*action_files(), *sorted(Path(".github/workflows").glob("reusable-*.yml"))]
     for tool in ("gitleaks", "trufflehog", "trivy", "semgrep", "zizmor"):
         found: dict[str, str] = {}
         for path in files:
@@ -239,11 +244,11 @@ def check_scanner_versions() -> None:
 
 
 def main() -> int:
-    targets = sorted(
-        os.path.join(d, "action.yml").replace(os.sep, "/")
-        for d in os.listdir(".")
-        if os.path.isfile(os.path.join(d, "action.yml"))
-    )
+    targets = [
+        p.as_posix()
+        for p in action_files()
+        if p.is_file()
+    ]
     if not targets:
         print("::error::nenhuma composite action encontrada", file=sys.stderr)
         return 1
