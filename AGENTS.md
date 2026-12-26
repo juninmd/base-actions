@@ -9,7 +9,7 @@ Central repository for standardized GitHub Actions composite actions and reusabl
 
 ## Commands
 - Lint (same gates as the CI `lint` job): `make lint`
-- Script tests: `python .github/scripts/test-validate-pr-secrets.py`, `python .github/scripts/test-comments-scan.py`, `python .github/scripts/test-auto-merge-billing.py`
+- Script tests: `python .github/scripts/test-validate-pr-secrets.py`, `python .github/scripts/test-comments-scan.py`, `python .github/scripts/test-auto-merge-billing.py`, `python .github/scripts/test-reusable-release.py`
 - Gitleaks config contract: `python testdata/assert.py gitleaks`
 
 ## Available Actions
@@ -70,7 +70,8 @@ Reference in workflows with `uses: juninmd/base-actions/<action>@main`
   + `shellcheck scripts/*.sh` + `zizmor` + regressao do comments-scan; requer `actionlint`,
   `shellcheck` e `pip install pyyaml zizmor`).
 - Testes locais: `python .github/scripts/test-validate-pr-secrets.py`,
-  `python .github/scripts/test-comments-scan.py`, `python .github/scripts/test-auto-merge-billing.py` e
+  `python .github/scripts/test-comments-scan.py`, `python .github/scripts/test-auto-merge-billing.py`,
+  `python .github/scripts/test-reusable-release.py` e
   `python testdata/assert.py gitleaks` (contrato do `gitleaks.toml`).
 - Bump de versao de gitleaks/trufflehog/trivy: troque o default em TODAS as actions/reusables
   e adicione o sha256 (tarball e binario, X64 e ARM64) em `scripts/install-tool.sh` — o linter

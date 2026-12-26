@@ -257,6 +257,11 @@ Sem inputs.
 |---|---|---|
 | `GH_TOKEN` | nao | Personal Access Token |
 
+| Saida | Descricao |
+|---|---|
+| `tag` | Tag deste commit (nova ou ja existente) |
+| `created` | 'true' quando esta execucao criou a tag; 'false' quando o commit ja estava numa versao |
+
 ### `reusable-sast.yml`
 
 | Input | Padrao | Descricao |

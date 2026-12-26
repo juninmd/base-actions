@@ -538,7 +538,13 @@ jobs:
 |---|---|---|
 | `GH_TOKEN` | não | Token com escrita; default `GITHUB_TOKEN`. |
 
-Sem `outputs` declarados.
+| Output | Descrição |
+|---|---|
+| `tag` | Tag deste commit, nova ou já existente. |
+| `created` | `'true'` só quando esta execução criou a tag. |
+
+Refazer o job num commit já publicado reaproveita a tag dele em vez de criar outra versão. Use
+`created` para um job seguinte publicar pacote ou imagem apenas quando há versão nova.
 
 ### `reusable-release-drafter.yml` — Release Drafter & Autolabeler
 
@@ -1186,6 +1192,7 @@ make test                      # todas as regressões Python + contrato do gitle
 python3 .github/scripts/test-comments-scan.py
 python3 .github/scripts/test-validate-pr-secrets.py
 python3 .github/scripts/test-auto-merge-billing.py
+python3 .github/scripts/test-reusable-release.py
 python3 .github/scripts/test-fleet-audit.py
 python3 testdata/assert.py gitleaks
 ```

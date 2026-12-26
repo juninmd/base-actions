@@ -84,6 +84,10 @@ jobs:
       - name: Regression do auto-merge por billing
         run: python .github/scripts/test-auto-merge-billing.py
 
+      # Refazer o job de release nao pode publicar outra versao, e o bump le o historico inteiro.
+      - name: Regression da tag de release (reusable-release)
+        run: python .github/scripts/test-reusable-release.py
+
       - name: Regression do gate de segredos (validate-pr)
         run: python .github/scripts/test-validate-pr-secrets.py
 
