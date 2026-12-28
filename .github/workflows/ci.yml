@@ -88,6 +88,10 @@ jobs:
       - name: Regression da tag de release (reusable-release)
         run: python .github/scripts/test-reusable-release.py
 
+      # Synced + Healthy da versao anterior nao pode encerrar a espera pelo deploy novo.
+      - name: Regression da espera do deploy (deploy-to-argocd)
+        run: python .github/scripts/test-deploy-to-argocd.py
+
       - name: Regression do gate de segredos (validate-pr)
         run: python .github/scripts/test-validate-pr-secrets.py
 

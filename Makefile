@@ -14,6 +14,7 @@ lint:
 	$(PYTHON) .github/scripts/test-fleet-audit.py
 	$(PYTHON) .github/scripts/test-auto-merge-billing.py
 	$(PYTHON) .github/scripts/test-reusable-release.py
+	$(PYTHON) .github/scripts/test-deploy-to-argocd.py
 	$(PYTHON) .github/scripts/test-validate-pr-secrets.py
 	@if grep -rnE --include=action.yml 'PM" test\b' .; then \
 		echo "::error::use \"\$$PM\" run test: 'bun test' ignora o script do package.json"; exit 1; fi
@@ -26,6 +27,7 @@ test:
 	$(PYTHON) .github/scripts/test-validate-pr-secrets.py
 	$(PYTHON) .github/scripts/test-auto-merge-billing.py
 	$(PYTHON) .github/scripts/test-reusable-release.py
+	$(PYTHON) .github/scripts/test-deploy-to-argocd.py
 	$(PYTHON) .github/scripts/test-fleet-audit.py
 	$(PYTHON) .github/scripts/test-commit-lint.py
 	$(PYTHON) testdata/assert.py $(GITLEAKS)
