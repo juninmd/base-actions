@@ -23,14 +23,24 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # O commitlint 21 exige Node >= 22.12
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          version: 9
+          node-version: 22
+          # Ligado, exigiria um lockfile na raiz de quem declara npm no package.json
+          package-manager-cache: false
 
+      # Fora do checkout: nao toca nas dependencias do projeto nem le o .npmrc do PR.
       - name: Install commitlint
+        env:
+          COMMITLINT_VERSION: 21.3.0
         run: |
-          pnpm add -g @commitlint/cli @commitlint/config-conventional
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/commitlint"
+          cd "$RUNNER_TEMP/commitlint"
+          npm install --no-save --no-audit --no-fund --ignore-scripts \
+            "@commitlint/cli@$COMMITLINT_VERSION" "@commitlint/config-conventional@$COMMITLINT_VERSION"
 
       - name: Run commitlint
         env:
@@ -39,9 +49,14 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+          # --default-config so vale quando o repositorio nao tem regras proprias: aplica o
+          # config-conventional em vez de falhar com "Please add rules".
+          commitlint=("$RUNNER_TEMP/commitlint/node_modules/.bin/commitlint" --default-config --verbose)
           # Lint all commits in the PR or the last commit on push
           if [ "$EVENT" = "pull_request" ]; then
-            npx commitlint --from "$PR_BASE" --to "$PR_HEAD" --verbose
+            "${commitlint[@]}" --from "$PR_BASE" --to "$PR_HEAD"
+          elif git rev-parse --verify --quiet HEAD~1 >/dev/null; then
+            "${commitlint[@]}" --from HEAD~1 --to HEAD
           else
-            npx commitlint --from HEAD~1 --to HEAD --verbose
+            "${commitlint[@]}" --last
           fi

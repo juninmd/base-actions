@@ -27,4 +27,5 @@ test:
 	$(PYTHON) .github/scripts/test-auto-merge-billing.py
 	$(PYTHON) .github/scripts/test-reusable-release.py
 	$(PYTHON) .github/scripts/test-fleet-audit.py
+	$(PYTHON) .github/scripts/test-commit-lint.py
 	$(PYTHON) testdata/assert.py $(GITLEAKS)
