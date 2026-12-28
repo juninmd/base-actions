@@ -943,7 +943,7 @@ Sem `outputs` declarados.
 | `revision` | não | `HEAD` | Revisão a sincronizar. |
 | `force` | não | `'false'` | Envia `force=true` no sync. |
 | `prune` | não | `'false'` | Envia `prune=true` no sync. |
-| `wait-timeout` | não | `'0'` | Segundos esperando `Synced`/`Healthy`; `'0'` = não espera. |
+| `wait-timeout` | não | `'0'` | Segundos esperando o sync disparado terminar e a app ficar `Synced`/`Healthy`; `'0'` = não espera. O token precisa de `applications, get`. |
 | `fail-on-error` | não | `'true'` | Falha o job quando o sync retorna erro. |
 | `charts-token` | não | `''` | Deprecated, sem efeito; mantido para compatibilidade. |
 
@@ -1193,6 +1193,7 @@ python3 .github/scripts/test-comments-scan.py
 python3 .github/scripts/test-validate-pr-secrets.py
 python3 .github/scripts/test-auto-merge-billing.py
 python3 .github/scripts/test-reusable-release.py
+python3 .github/scripts/test-deploy-to-argocd.py
 python3 .github/scripts/test-fleet-audit.py
 python3 testdata/assert.py gitleaks
 ```

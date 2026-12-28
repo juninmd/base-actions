@@ -106,8 +106,27 @@ runs:
         payload=$(jq -n --arg rev "$REVISION" --argjson force "$FORCE" --argjson prune "$PRUNE" \
           '{revision: $rev, prune: $prune, force: $force}')
 
-        echo "🚀 Sync ${APP_NAME} (tag: ${IMAGE_TAG}, revision: ${REVISION}, force: ${FORCE}, prune: ${PRUNE}) em ${ARGOCD_SERVER}"
         body=$(mktemp)
+        # Le a app em $body e devolve o codigo HTTP
+        get_app() {
+          curl -s -o "$body" -w '%{http_code}' --max-time 30 -H "Authorization: Bearer ${TOKEN}" "$api" || true
+        }
+
+        # Operacao que ja estava la antes deste sync: a API pode devolver o estado antigo
+        # por um instante, e ele nao pode contar como o deploy novo.
+        previous=""
+        if [ "$WAIT_TIMEOUT" -gt 0 ]; then
+          for _ in 1 2 3; do
+            if [ "$(get_app)" = "200" ]; then
+              previous=$(jq -r '.status.operationState.startedAt // ""' "$body") || previous=""
+              break
+            fi
+            sleep 2
+          done
+          : > "$body" # sem isto, um sync sem resposta mostraria a app lida acima como se fosse o erro
+        fi
+
+        echo "🚀 Sync ${APP_NAME} (tag: ${IMAGE_TAG}, revision: ${REVISION}, force: ${FORCE}, prune: ${PRUNE}) em ${ARGOCD_SERVER}"
         code=$(curl -s -o "$body" -w '%{http_code}' --max-time 60 --retry 2 --retry-delay 5 \
           -X POST "${api}/sync" \
           -H "Authorization: Bearer ${TOKEN}" \
@@ -127,18 +146,35 @@ runs:
         echo "⏳ Aguardando ${APP_NAME} ficar Synced e Healthy (máximo ${WAIT_TIMEOUT}s)..."
         deadline=$(( SECONDS + WAIT_TIMEOUT ))
         while :; do
-          state=$(curl -s --max-time 30 -H "Authorization: Bearer ${TOKEN}" "$api" \
-            | jq -r '[.status.sync.status // "?", .status.health.status // "?", .status.operationState.phase // "?"] | join(" ")') || state="? ? ?"
-          read -r sync health phase <<<"$state"
-          echo "   sync=${sync} health=${health} operation=${phase}"
+          code=$(get_app)
+          sync="?"; health="?"; phase="?"; finished=false
+          case "$code" in
+            200)
+              # finished usa a regra do `argocd app wait`: a operacao saiu de .operation, tem
+              # finishedAt e a app foi reconciliada depois dela. Antes disso, Synced e Healthy
+              # ainda descrevem a versao anterior.
+              state=$(jq -r --arg previous "$previous" '
+                (.status.operationState // {}) as $op
+                | ($op.startedAt != null and $op.startedAt != $previous) as $new
+                | [ .status.sync.status // "?", .status.health.status // "?",
+                    (if $new then $op.phase // "?" else "Pending" end),
+                    ($new and .operation == null and $op.finishedAt != null
+                      and (.status.reconciledAt // "") >= $op.finishedAt) ]
+                | join(" ")' "$body") || state="? ? ? false"
+              read -r sync health phase finished <<<"$state"
+              ;;
+            401|403|404)
+              fail "ArgoCD recusou a consulta de ${APP_NAME} (HTTP ${code}): confira a permissao de leitura do token e o nome da app" ;;
+          esac
+          echo "   sync=${sync} health=${health} operation=${phase} (HTTP ${code})"
           case "$phase" in
             Failed|Error) fail "operação de sync de ${APP_NAME} terminou em ${phase}" ;;
           esac
-          if [ "$sync" = "Synced" ] && [ "$health" = "Healthy" ]; then
+          if [ "$finished" = "true" ] && [ "$sync" = "Synced" ] && [ "$health" = "Healthy" ]; then
             echo "✅ ${APP_NAME} Synced e Healthy"; exit 0
           fi
           if [ "$SECONDS" -ge "$deadline" ]; then
-            fail "${APP_NAME} não ficou Synced/Healthy em ${WAIT_TIMEOUT}s (sync=${sync}, health=${health})"
+            fail "${APP_NAME} não ficou Synced/Healthy em ${WAIT_TIMEOUT}s (sync=${sync}, health=${health}, operation=${phase}, HTTP ${code})"
           fi
           sleep 5
         done
