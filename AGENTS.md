@@ -32,7 +32,7 @@ Central repository for standardized GitHub Actions composite actions and reusabl
 - `reusable-release-drafter.yml` - Release notes e rotulagem de PRs
 - `reusable-release.yml` - Publicação de tags e releases semânticas
 - `reusable-node-ci.yml` - CI para Node/pnpm
-- `reusable-commit-lint.yml` - Validação de Conventional Commits
+- `reusable-commit-lint.yml` - Validação de Conventional Commits (teste: `python .github/scripts/test-commit-lint.py`, baixa o commitlint do npm)
 - `reusable-dependabot-auto-merge.yml` - Auto-merge squash para Dependabot
 - `reusable-pages.yml` - Deploy padronizado para GitHub Pages
 - `reusable-codeql.yml` - SAST CodeQL avançado

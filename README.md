@@ -497,7 +497,9 @@ jobs:
 ```
 
 Sem `inputs`, `secrets` ou `outputs` declarados. Usa `@commitlint/cli` e
-`@commitlint/config-conventional`.
+`@commitlint/config-conventional`. Se o repositório tem configuração própria
+(`commitlint.config.*`, `.commitlintrc*` ou a chave `commitlint` no `package.json`), ela vale;
+sem nenhuma, vale o `config-conventional`.
 
 ### `reusable-release.yml` — Release & Tagging
 
@@ -1189,6 +1191,7 @@ das actions (Node, Python, Docker) vêm do runner do GitHub, não da sua máquin
 ```bash
 make lint                      # actionlint + lint-actions.py + shellcheck + zizmor + regressões + higiene
 make test                      # todas as regressões Python + contrato do gitleaks.toml
+python3 .github/scripts/test-commit-lint.py          # baixa o commitlint do npm
 python3 .github/scripts/test-comments-scan.py
 python3 .github/scripts/test-validate-pr-secrets.py
 python3 .github/scripts/test-auto-merge-billing.py
